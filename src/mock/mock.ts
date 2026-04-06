@@ -23,19 +23,19 @@ export const MOCK_USERS: User[] = [
 ];
 
 export const MOCK_CATEGORIES: Category[] = [
-    {id:"1",name:"Crémerie",     delaiAlert:5,  products:4},
-    {id:"2",name:"Électronique", delaiAlert:0,  products:6},
-    {id:"3",name:"Boulangerie",  delaiAlert:2,  products:3},
-    {id:"4",name:"Boissons",     delaiAlert:30, products:5},
+    {id:"1",name:"Crémerie",     delayAlert:5,  products:4},
+    {id:"2",name:"Électronique", delayAlert:0,  products:6},
+    {id:"3",name:"Boulangerie",  delayAlert:2,  products:3},
+    {id:"4",name:"Boissons",     delayAlert:30, products:5},
 ];
 
 export const MOCK_PRODUCTS: Product[] = [
-    {id:"1",name:"Yaourt Nature",      category:"Crémerie",     isPerissable:true,  active:true,  variants:3},
-    {id:"2",name:"Clavier Mécanique",  category:"Électronique", isPerissable:false, active:true,  variants:2},
-    {id:"3",name:"Pain de Campagne",   category:"Boulangerie",  isPerissable:true,  active:true,  variants:1},
-    {id:"4",name:"Lait Entier",        category:"Crémerie",     isPerissable:true,  active:true,  variants:2},
-    {id:"5",name:"Souris Optique",     category:"Électronique", isPerissable:false, active:false, variants:4},
-    {id:"6",name:"Jus d'Orange",       category:"Boissons",     isPerissable:true,  active:true,  variants:3},
+    {id:"1",name:"Yaourt Nature",      category:"Crémerie",     isPerishable:true,  active:true,  variants:3},
+    {id:"2",name:"Clavier Mécanique",  category:"Électronique", isPerishable:false, active:true,  variants:2},
+    {id:"3",name:"Pain de Campagne",   category:"Boulangerie",  isPerishable:true,  active:true,  variants:1},
+    {id:"4",name:"Lait Entier",        category:"Crémerie",     isPerishable:true,  active:true,  variants:2},
+    {id:"5",name:"Souris Optique",     category:"Électronique", isPerishable:false, active:false, variants:4},
+    {id:"6",name:"Jus d'Orange",       category:"Boissons",     isPerishable:true,  active:true,  variants:3},
 ];
 
 export const MOCK_VARIANTS: Variant[] = [

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { DEMO_ACCOUNTS, MOCK_VARIANTS, MOCK_TRANSACTIONS, MOCK_COMPANIES, MOCK_USERS, MOCK_CATEGORIES, MOCK_PRODUCTS, MOCK_STOCK } from "./mock/mock";
-import type { Role, Status, View, AuthState, TxType } from "./types";
+import { MOCK_TRANSACTIONS } from "./mock/mock";
+import type { Role, View, AuthState, TxType } from "./types";
 import { Badge } from "./components/ui/Badge";
 import { Input } from "./components/ui/Input";
 import { Button } from "./components/ui/Button";
@@ -173,8 +173,6 @@ export default function App() {
     const [auth,setAuth]       = useState<AuthState|null>(null);
     const [view,setView]       = useState<View>("dashboard");
     const [collapsed,setCol]   = useState(false);
-    const [profileOpen,setPro] = useState(false);
-
     if(!auth) return <LoginPage onLogin={a=>{setAuth(a);setView("dashboard");}}/>;
 
     const allowed = NAV.filter(n=>(n.roles as Role[]).includes(auth.role));
@@ -184,7 +182,7 @@ export default function App() {
             case "dashboard":    return <Dashboard role={auth.role}/>;
             case "companies":    return <CompaniesView/>;
             case "users":        return <UsersView onLogin={
-                function (auth: AuthState): void {
+                function (): void {
                     throw new Error("Function not implemented.");
                 } 
             }/>;

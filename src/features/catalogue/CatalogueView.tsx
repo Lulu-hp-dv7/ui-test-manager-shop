@@ -43,8 +43,8 @@ export default function CatalogueView() {
                                     <div>
                                         <div className="font-bold text-gray-800">{c.name}</div>
                                         <div className="text-xs text-gray-400 mt-1">{c.products} produits</div>
-                                        {c.delaiAlert>0
-                                            ? <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full mt-2 inline-block">⏰ Alerte J-{c.delaiAlert}</span>
+                                        {c.delayAlert>0
+                                            ? <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full mt-2 inline-block">⏰ Alerte J-{c.delayAlert}</span>
                                             : <span className="text-xs bg-gray-100 text-gray-400 px-2 py-0.5 rounded-full mt-2 inline-block">Pas d'alerte péremption</span>
                                         }
                                     </div>
@@ -76,7 +76,7 @@ export default function CatalogueView() {
                                         <td className="px-5 py-3.5 font-medium text-gray-800">{p.name}</td>
                                         <td className="px-5 py-3.5 text-gray-500">{p.category}</td>
                                         <td className="px-5 py-3.5">
-                                            {p.isPerissable
+                                            {p.isPerishable
                                                 ? <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">🕐 Oui</span>
                                                 : <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">Non</span>}
                                         </td>
