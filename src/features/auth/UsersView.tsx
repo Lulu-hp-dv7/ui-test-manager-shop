@@ -1,100 +1,164 @@
-import { Badge } from "../../components/ui/Badge";
-import { Input } from "../../components/ui/Input";
-import { Card } from "../../components/ui/Card";
 import { useState } from "react";
-import { ROLE_LABEL, ROLE_BADGE } from "../../constant";
-import { DEMO_ACCOUNTS } from "../../mock/mock";
-import type { AuthState } from "../../types";
+import { RoleBadge, Badge, Button, Card, Input, Modal, Toast } from "../../components/ui";
+import { ASSIGNABLE_ROLES, ROLE_META }                         from "../../constants";
+import { MOCK_USERS }                                          from "../../mock/mock";
+import { useToast }                                            from "../../hooks/useToast";
+import type { AuthState, UserRole }                            from "../../types";
 
-type Props = {
-    onLogin: (a:AuthState) => void
-}
+interface UsersViewProps { auth: AuthState; }
 
-export default function LoginPage({onLogin}: Props) {
-    const [email,setEmail]   = useState("admin@demo.com");
-    const [pass,setPass]     = useState("Admin1234!");
-    const [err,setErr]       = useState("");
-    const [loading,setLoad]  = useState(false);
+export function UsersView({ auth }: UsersViewProps) {
+    const [modal,  setModal]  = useState(false);
+    const [search, setSearch] = useState("");
+    const [form,   setForm]   = useState({
+        firstName: "", lastName: "", email: "", password: "", role: "SELLER" as UserRole,
+    });
 
-    const submit = async () => {
-        if(!email||!pass){setErr("Champs requis.");return;}
-        setLoad(true);setErr("");
-        await new Promise(r=>setTimeout(r,700));
-        const acc = DEMO_ACCOUNTS.find(a=>a.email===email&&a.pass===pass);
-        if(acc) onLogin({email:acc.email,role:acc.role,name:acc.name,companyName:acc.company});
-        else setErr("Email ou mot de passe incorrect.");
-        setLoad(false);
+    const { toast, notify, dismiss } = useToast();
+
+    const filtered = MOCK_USERS.filter(u =>
+        `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase().includes(search.toLowerCase())
+    );
+
+    const handleCreate = () => {
+        if (!form.firstName || !form.lastName || !form.email || !form.password) {
+            notify("Tous les champs sont requis.", "error");
+            return;
+        }
+        if (form.password.length < 8) {
+            notify("Mot de passe min. 8 caractères.", "error");
+            return;
+        }
+        // TODO: appel API createUser(form)
+        setModal(false);
+        setForm({ firstName:"", lastName:"", email:"", password:"", role:"SELLER" });
+        notify(`Utilisateur ${form.firstName} créé !`);
     };
 
     return (
-        <div className="min-h-screen flex bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
-            {/* Left panel */}
-            <div className="hidden lg:flex flex-col justify-between w-1/2 p-12 text-white">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center text-xl">📦</div>
-                    <span className="font-bold text-lg">Manager Shop</span>
-                </div>
+        <div className="space-y-5">
+            {toast && <Toast message={toast.message} type={toast.type} onClose={dismiss} />}
+
+            <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-4xl font-bold leading-tight mb-4">
-                        Gérez vos stocks<br/>en toute simplicité
-                    </h1>
-                    <p className="text-indigo-300 text-lg mb-8">Multi-boutique · Multi-rôles · Traçabilité complète</p>
-                    <div className="grid grid-cols-2 gap-4">
-                        {[
-                            {icon:"🏢",label:"Multi-entreprise",desc:"Isolation complète par tenant"},
-                            {icon:"🔐",label:"JWT Sécurisé",    desc:"Access + Refresh tokens"},
-                            {icon:"📊",label:"Temps réel",      desc:"Stock et alertes péremption"},
-                            {icon:"👥",label:"5 rôles métier",  desc:"ADMIN → AUDITOR"},
-                        ].map(f=>(
-                            <div key={f.label} className="bg-white/10 rounded-xl p-4">
-                                <div className="text-2xl mb-1">{f.icon}</div>
-                                <div className="font-semibold text-sm">{f.label}</div>
-                                <div className="text-indigo-300 text-xs">{f.desc}</div>
-                            </div>
-                        ))}
-                    </div>
+                    <h2 className="text-2xl font-bold text-gray-800">Utilisateurs</h2>
+                    <p className="text-sm text-gray-400">
+                        {auth.companyName} · {MOCK_USERS.filter(u => u.active).length} actifs
+                    </p>
                 </div>
-                <p className="text-indigo-400 text-sm">© 2026 Manager Shop · Clean Architecture · Spring Boot 3.5</p>
+                <Button label="Nouvel utilisateur" icon="+" onClick={() => setModal(true)} />
             </div>
 
-            {/* Right panel */}
-            <div className="flex-1 flex items-center justify-center p-6">
-                <div className="w-full max-w-sm">
-                    <div className="lg:hidden text-center mb-8">
-                        <div className="w-14 h-14 bg-indigo-500 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">📦</div>
-                        <h1 className="text-2xl font-bold text-white">Manager Shop</h1>
-                    </div>
+            {/* Barre de recherche */}
+            <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+                <input
+                    value={search} onChange={e => setSearch(e.target.value)}
+                    placeholder="Rechercher par nom ou email..."
+                    className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50"
+                />
+            </div>
 
-                    <Card cls="p-8">
-                        <h2 className="text-xl font-bold text-gray-800 mb-1">Connexion</h2>
-                        <p className="text-sm text-gray-400 mb-6">Bienvenue ! Entrez vos identifiants.</p>
+            {/* Tableau */}
+            <Card>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                        <thead>
+                        <tr className="border-b border-gray-100">
+                            {["Utilisateur","Email","Rôle","Statut","Créé le","Actions"].map(h => (
+                                <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-gray-400 uppercase tracking-wide">{h}</th>
+                            ))}
+                        </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-50">
+                        {filtered.map(u => (
+                            <tr key={u.id} className="hover:bg-gray-50/50 transition-colors">
+                                <td className="px-5 py-3.5">
+                                    <div className="flex items-center gap-3">
+                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold
+                        ${u.active ? "bg-indigo-100 text-indigo-700" : "bg-gray-100 text-gray-400"}`}>
+                                            {u.firstName[0]}{u.lastName[0]}
+                                        </div>
+                                        <span className={`font-medium ${u.active ? "text-gray-800" : "text-gray-400 line-through"}`}>
+                        {u.firstName} {u.lastName}
+                      </span>
+                                    </div>
+                                </td>
+                                <td className="px-5 py-3.5 text-gray-500">{u.email}</td>
+                                <td className="px-5 py-3.5">
+                                    {/* RoleBadge lit ROLE_META automatiquement */}
+                                    <RoleBadge role={u.role} />
+                                </td>
+                                <td className="px-5 py-3.5">
+                                    <Badge
+                                        label={u.active ? "Actif" : "Inactif"}
+                                        cls={u.active
+                                            ? "bg-green-100 text-green-700 border-green-200"
+                                            : "bg-gray-100 text-gray-500 border-gray-200"
+                                        }
+                                    />
+                                </td>
+                                <td className="px-5 py-3.5 text-gray-400">{u.createdAt}</td>
+                                <td className="px-5 py-3.5">
+                                    <div className="flex gap-1">
+                                        <Button label="Modifier" variant="ghost" small />
+                                        {u.active && u.role !== "ADMIN" && (
+                                            <Button label="Désactiver" variant="danger" small />
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                        </tbody>
+                    </table>
+                </div>
+            </Card>
 
-                        {err && <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl p-3 mb-4">⚠️ {err}</div>}
-
-                        <div className="space-y-4 mb-6">
-                            <Input label="Email" value={email} onChange={setEmail} type="email" placeholder="admin@demo.com"/>
-                            <Input label="Mot de passe" value={pass} onChange={setPass} type="password"/>
-                            <button onClick={submit} disabled={loading}
-                                    className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl transition-all">
-                                {loading ? <span className="flex items-center justify-center gap-2"><span className="animate-spin">⏳</span> Connexion...</span> : "Se connecter →"}
-                            </button>
+            {/* Modal création */}
+            {modal && (
+                <Modal title="Nouvel utilisateur" subtitle={`Entreprise : ${auth.companyName}`} onClose={() => setModal(false)}>
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-3">
+                            <Input label="Prénom" value={form.firstName} onChange={v => setForm(f => ({ ...f, firstName: v }))} placeholder="Jean" required />
+                            <Input label="Nom"    value={form.lastName}  onChange={v => setForm(f => ({ ...f, lastName: v }))}  placeholder="Dupont" required />
                         </div>
+                        <Input label="Email"         value={form.email}    onChange={v => setForm(f => ({ ...f, email: v }))}    type="email"    required />
+                        <Input label="Mot de passe"  value={form.password} onChange={v => setForm(f => ({ ...f, password: v }))} type="password" hint="Minimum 8 caractères" required />
 
-                        <div className="border-t border-gray-100 pt-5">
-                            <p className="text-xs text-gray-400 font-semibold uppercase tracking-wide mb-3">Comptes démo</p>
-                            <div className="space-y-2">
-                                {DEMO_ACCOUNTS.map(a=>(
-                                    <button key={a.email} onClick={()=>{setEmail(a.email);setPass(a.pass);setErr("");}}
-                                            className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-gray-50 border border-gray-100 hover:border-indigo-200 transition-all text-left">
-                                        <Badge label={ROLE_LABEL[a.role]} cls={ROLE_BADGE[a.role]}/>
-                                        <span className="text-xs text-gray-500 truncate">{a.email}</span>
+                        {/* Sélecteur de rôle avec description */}
+                        <div>
+                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                                Rôle <span className="text-red-500">*</span>
+                            </label>
+                            <div className="grid grid-cols-2 gap-2">
+                                {ASSIGNABLE_ROLES.map(r => (
+                                    <button key={r} type="button"
+                                            onClick={() => setForm(f => ({ ...f, role: r }))}
+                                            className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all
+                      ${form.role === r
+                                                ? "border-indigo-400 bg-indigo-50"
+                                                : "border-gray-200 hover:border-gray-300"
+                                            }`}>
+                                        <span>{ROLE_META[r].icon}</span>
+                                        <div>
+                                            <div className="text-xs font-semibold text-gray-700">{ROLE_META[r].label}</div>
+                                            <div className="text-xs text-gray-400">{ROLE_META[r].desc}</div>
+                                        </div>
                                     </button>
                                 ))}
                             </div>
                         </div>
-                    </Card>
-                </div>
-            </div>
+
+                        <p className="text-xs text-gray-400 bg-blue-50 rounded-xl p-3">
+                            ℹ️ Le <code>companyId</code> est extrait de votre token JWT — l'utilisateur sera créé dans <strong>{auth.companyName}</strong>.
+                        </p>
+                        <div className="flex gap-2">
+                            <Button label="Annuler" variant="secondary" onClick={() => setModal(false)} />
+                            <Button label="Créer l'utilisateur" onClick={handleCreate} />
+                        </div>
+                    </div>
+                </Modal>
+            )}
         </div>
     );
 }

@@ -1,85 +1,166 @@
-import { useState } from "react";
-import { Badge } from "../../components/ui/Badge";
-import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
-import { Input } from "../../components/ui/Input";
-import { Modal } from "../../components/ui/Modal";
-import { Toast } from "../../components/ui/Toast";
-import { MOCK_COMPANIES } from "../../mock/mock";
+import { useState, useEffect } from "react";
+import {
+    getCompanies, createCompanyWithAdmin,
+    updateCompany, deleteCompany,
+} from "../../api/companies";
+import { Button, Card, Input, Modal, Toast, RoleBadge, Badge } from "../../components/ui";
+import { useToast }  from "../../hooks/useToast";
+import { useApi }    from "../../hooks/useApi";
+import type { AuthState, CompanyResponse, CreateCompanyWithAdminRequest } from "../../types";
 
-export default function CompaniesView() {
-    const [modal,setModal]   = useState(false);
-    const [search,setSearch] = useState("");
-    const [toast,setToast]   = useState<{msg:string;type:"success"|"error"}|null>(null);
-    const [form,setForm]     = useState({name:"",regNumber:"",address:""});
+interface CompaniesViewProps { auth: AuthState; }
 
-    const filtered = MOCK_COMPANIES.filter(c=>
-        c.name.toLowerCase().includes(search.toLowerCase()) ||
-        c.regNumber.includes(search)
-    );
+// Formulaire de création vide
+const EMPTY_CREATE: CreateCompanyWithAdminRequest = {
+    name: "", registrationNumber: "", address: "",
+    adminFirstName: "", adminLastName: "", adminEmail: "", adminPassword: "",
+};
 
-    const save = () => {
-        if(!form.name||!form.regNumber||!form.address){
-            setToast({msg:"Tous les champs sont requis.",type:"error"});
-        } else {
-            setModal(false);
-            setForm({name:"",regNumber:"",address:""});
-            setToast({msg:"Entreprise créée avec succès !",type:"success"});
+export function CompaniesView({ auth }: CompaniesViewProps) {
+    const isSuperAdmin = auth.role === "SUPER_ADMIN";
+
+    // État local de la liste
+    const [companies, setCompanies] = useState<CompanyResponse[]>([]);
+    const [showCreate, setShowCreate] = useState(false);
+    const [form, setForm] = useState<CreateCompanyWithAdminRequest>(EMPTY_CREATE);
+    const [deleteTarget, setDeleteTarget] = useState<CompanyResponse | null>(null);
+
+    const { toast, notify, dismiss } = useToast();
+
+    // Hooks API avec gestion d'état intégrée
+    const { execute: fetchCompanies, loading: loadingList } = useApi(getCompanies);
+    const { execute: doCreate,       loading: creating }    = useApi(createCompanyWithAdmin);
+    const { execute: doDelete,       loading: deleting }    = useApi(deleteCompany);
+
+    // Charger la liste au montage
+    useEffect(() => {
+        if (isSuperAdmin) {
+            fetchCompanies().then(page => {
+                if (page) setCompanies(page.content);
+            });
+        } else if (auth.companyId) {
+            // ADMIN → charger uniquement son entreprise
+            import("../../api/companies").then(m =>
+                m.getCompanyById(auth.companyId!).then(c => setCompanies([c]))
+            );
         }
-        setTimeout(()=>setToast(null),3000);
+    }, []); // exécuté une seule fois au montage
+
+    const handleCreate = async () => {
+        const result = await doCreate(form);
+        if (!result) { notify("Erreur lors de la création.", "error"); return; }
+        setCompanies(c => [...c, {
+            id: result.companyId, name: result.companyName,
+            registrationNumber: result.registrationNumber,
+            address: result.address, createdAt: result.companyCreatedAt,
+        }]);
+        setShowCreate(false);
+        setForm(EMPTY_CREATE);
+        notify(`Entreprise "${result.companyName}" créée !`);
     };
+
+    const handleDelete = async () => {
+        if (!deleteTarget) return;
+        const ok = await doDelete(deleteTarget.id);
+        if (ok === null) { notify("Impossible de supprimer cette entreprise.", "error"); return; }
+        setCompanies(c => c.filter(x => x.id !== deleteTarget.id));
+        setDeleteTarget(null);
+        notify(`"${deleteTarget.name}" supprimée.`, "warning");
+    };
+
+    const f = (k: keyof CreateCompanyWithAdminRequest) =>
+        (v: string) => setForm(p => ({ ...p, [k]: v }));
 
     return (
         <div className="space-y-5">
-            {toast && <Toast {...toast}/>}
+            {toast && <Toast message={toast.message} type={toast.type} onClose={dismiss} />}
+
             <div className="flex items-center justify-between">
                 <div>
                     <h2 className="text-2xl font-bold text-gray-800">Entreprises</h2>
-                    <p className="text-sm text-gray-400">{MOCK_COMPANIES.length} entreprises enregistrées</p>
+                    <p className="text-sm text-gray-400">
+                        {isSuperAdmin ? `${companies.length} entreprises` : "Votre entreprise"}
+                    </p>
                 </div>
-                <Button label="Nouvelle entreprise" icon="+" onClick={()=>setModal(true)}/>
+                {isSuperAdmin && (
+                    <Button label="Créer une entreprise" icon="+" onClick={() => setShowCreate(true)} />
+                )}
             </div>
 
-            <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
-                <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher par nom ou SIRET..."
-                       className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50"/>
-            </div>
+            {loadingList && <p className="text-sm text-gray-400">Chargement...</p>}
 
-            <div className="grid gap-3">
-                {filtered.map(c=>(
-                    <Card key={c.id} cls="p-5 hover:shadow-md transition-shadow">
-                        <div className="flex items-start justify-between">
+            <div className="grid gap-4">
+                {companies.map(c => (
+                    <Card key={c.id} className="p-5 hover:shadow-md transition-shadow">
+                        <div className="flex items-start justify-between gap-4">
                             <div className="flex items-start gap-4">
-                                <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-xl shrink-0">🏢</div>
+                                <div className="w-11 h-11 bg-indigo-100 rounded-xl flex items-center justify-center text-2xl shrink-0">🏢</div>
                                 <div>
                                     <div className="font-bold text-gray-800">{c.name}</div>
-                                    <div className="text-xs text-gray-400 font-mono mt-0.5">SIRET: {c.regNumber}</div>
-                                    <div className="text-xs text-gray-400 mt-1">📍 {c.address}</div>
+                                    <div className="text-xs text-gray-400 font-mono mt-0.5">SIRET: {c.registrationNumber}</div>
+                                    <div className="text-xs text-gray-400 mt-0.5">📍 {c.address}</div>
                                 </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-xs text-gray-400">{c.users} utilisateurs</span>
-                                <Badge label={c.active?"Actif":"Inactif"} cls={c.active?"bg-green-100 text-green-700 border-green-200":"bg-gray-100 text-gray-500 border-gray-200"}/>
                             </div>
                         </div>
                         <div className="flex gap-2 mt-4 pt-4 border-t border-gray-50">
-                            <Button label="Modifier" variant="secondary" icon="✏️" small/>
-                            <Button label="Voir les utilisateurs" variant="ghost" icon="👥" small/>
+                            <Button label="Modifier" variant="secondary" icon="✏️" small />
+                            {isSuperAdmin && (
+                                <Button label="Supprimer" variant="danger" icon="🗑" small
+                                        onClick={() => setDeleteTarget(c)} />
+                            )}
                         </div>
                     </Card>
                 ))}
             </div>
 
-            {modal && (
-                <Modal title="Nouvelle entreprise" onClose={()=>setModal(false)}>
+            {/* Modal création */}
+            {showCreate && (
+                <Modal title="Nouvelle entreprise"
+                       subtitle="L'administrateur est créé automatiquement"
+                       onClose={() => setShowCreate(false)} wide>
+                    <div className="space-y-5">
+                        <div>
+                            <p className="text-xs font-bold text-indigo-700 uppercase tracking-wide mb-3 bg-indigo-50 px-3 py-2 rounded-lg">🏢 Entreprise</p>
+                            <div className="space-y-3">
+                                <Input label="Raison sociale" value={form.name} onChange={f("name")} required placeholder="Tech Solutions Sarl" />
+                                <Input label="SIRET (14 chiffres)" value={form.registrationNumber} onChange={f("registrationNumber")} required placeholder="12345678901234" hint="14 chiffres exactement" />
+                                <Input label="Adresse" value={form.address} onChange={f("address")} required placeholder="15 rue Victor Hugo, Lyon" />
+                            </div>
+                        </div>
+                        <div>
+                            <p className="text-xs font-bold text-red-700 uppercase tracking-wide mb-3 bg-red-50 px-3 py-2 rounded-lg">🔑 Administrateur</p>
+                            <div className="space-y-3">
+                                <div className="grid grid-cols-2 gap-3">
+                                    <Input label="Prénom" value={form.adminFirstName} onChange={f("adminFirstName")} required placeholder="Jean" />
+                                    <Input label="Nom"    value={form.adminLastName}  onChange={f("adminLastName")}  required placeholder="Dupont" />
+                                </div>
+                                <Input label="Email admin"    value={form.adminEmail}    onChange={f("adminEmail")}    type="email"    required />
+                                <Input label="Mot de passe"   value={form.adminPassword} onChange={f("adminPassword")} type="password" required hint="Minimum 8 caractères" />
+                            </div>
+                        </div>
+                        <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 text-xs text-amber-700">
+                            ℹ️ Le rôle ADMIN est assigné automatiquement. Il pourra créer les autres utilisateurs.
+                        </div>
+                        <div className="flex gap-2">
+                            <Button label="Annuler" variant="secondary" onClick={() => setShowCreate(false)} />
+                            <Button label={creating ? "Création..." : "Créer l'entreprise + ADMIN"}
+                                    onClick={handleCreate} loading={creating} />
+                        </div>
+                    </div>
+                </Modal>
+            )}
+
+            {/* Modal confirmation suppression */}
+            {deleteTarget && (
+                <Modal title="Confirmer la suppression" onClose={() => setDeleteTarget(null)}>
                     <div className="space-y-4">
-                        <Input label="Raison sociale" value={form.name} onChange={v=>setForm(f=>({...f,name:v}))} placeholder="Ex: Tech Solutions Sarl"/>
-                        <Input label="Numéro SIRET (14 chiffres)" value={form.regNumber} onChange={v=>setForm(f=>({...f,regNumber:v}))} placeholder="12345678901234"/>
-                        <Input label="Adresse" value={form.address} onChange={v=>setForm(f=>({...f,address:v}))} placeholder="12 rue du Commerce, Paris"/>
-                        <div className="flex gap-2 pt-2">
-                            <Button label="Annuler" variant="secondary" onClick={()=>setModal(false)}/>
-                            <Button label="Créer l'entreprise" onClick={save}/>
+                        <div className="bg-red-50 border border-red-100 rounded-xl p-4 text-sm text-red-700">
+                            ⚠️ Vous allez supprimer <strong>{deleteTarget.name}</strong>. Action irréversible.
+                        </div>
+                        <div className="flex gap-2">
+                            <Button label="Annuler" variant="secondary" onClick={() => setDeleteTarget(null)} />
+                            <Button label={deleting ? "Suppression..." : "Supprimer définitivement"}
+                                    variant="danger" onClick={handleDelete} loading={deleting} />
                         </div>
                     </div>
                 </Modal>

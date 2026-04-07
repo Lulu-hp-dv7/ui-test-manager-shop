@@ -5,7 +5,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Modal } from "../../components/ui/Modal";
 import { Toast } from "../../components/ui/Toast";
-import { ROLE_LABEL, ROLE_BADGE } from "../../constant";
+import { ROLE_LABEL, ROLE_BADGE } from "../../constants";
 import { MOCK_USERS } from "../../mock/mock";
 import type { Role } from "../../types";
 
@@ -32,7 +32,9 @@ export default function UsersView() {
 
     return (
         <div className="space-y-5">
-            {toast && <Toast {...toast}/>}
+            {toast && <Toast message={""} onClose={function (): void {
+                throw new Error("Function not implemented.");
+            } } {...toast}/>}
             <div className="flex items-center justify-between">
                 <div>
                     <h2 className="text-2xl font-bold text-gray-800">Utilisateurs</h2>
