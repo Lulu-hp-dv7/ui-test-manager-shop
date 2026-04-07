@@ -1,29 +1,11 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import { logout as apiLogout }  from "./api/auth";
 import { LoginPage }            from "./features/auth/LoginPage";
-import { CompaniesView }        from "./features/company/CompaniesView";
 import { RoleBadge }            from "./components/ui";
 import { NAV_ITEMS }            from "./constants";
 import type { AuthState, AppView } from "./types";
+import { renderViewFactory } from "./factory/viewFactory";
 
-// ── Lazy loading (code splitting) ─────────────────────────────────────────────
-// Chaque vue est chargée seulement quand l'utilisateur y navigue.
-// Cela réduit le bundle initial et accélère le premier affichage.
-const Dashboard     = lazy(() => import("./features/dashboard/Dashboard")
-    .then(m => ({ default: m.Dashboard })));
-
-const UsersView     = lazy(() => import("./features/auth/UsersView")
-    .then(m => ({ default: m.UsersView })));
-
-const CatalogueView = lazy(() => import("./features/catalogue/CatalogueView")
-    .then(m => ({ default: m.CatalogueView })));
-
-const StockView     = lazy(() => import("./features/stock/StockView")
-    .then(m => ({ default: m.StockView })));
-
-// Décommenter quand TransactionsView est créée :
-// const TransactionsView = lazy(() => import("./features/transactions/TransactionsView")
-//   .then(m => ({ default: m.TransactionsView })));
 
 // ── Composant racine ──────────────────────────────────────────────────────────
 export default function App() {
@@ -65,23 +47,7 @@ export default function App() {
     );
 
     // Rendu conditionnel de la vue active
-    const renderView = () => (
-        <Suspense fallback={loadingFallback}>
-            {view === "dashboard"    && <Dashboard     auth={auth} />}
-            {view === "companies"    && <CompaniesView auth={auth} />}
-            {view === "users"        && <UsersView     auth={auth} />}
-            {view === "catalogue"    && <CatalogueView auth={auth} />}
-            {view === "stock"        && <StockView     auth={auth} />}
-            {/* {view === "transactions" && <TransactionsView auth={auth} />} */}
-            {view === "transactions" && (
-                <div className="flex flex-col items-center justify-center h-64 text-gray-400">
-                    <span className="text-5xl mb-4">🚧</span>
-                    <p className="font-medium">Transactions — Module M7</p>
-                    <p className="text-sm mt-1">À implémenter avec FEFO + lot selection</p>
-                </div>
-            )}
-        </Suspense>
-    );
+    
 
     return (
         <div className="flex h-screen bg-gray-50 font-sans overflow-hidden">
@@ -174,25 +140,27 @@ export default function App() {
                         </button>
                         {/* Titre de la vue active */}
                         <span className="text-sm">
-              {allowedNav.find(n => n.view === view)?.icon}{" "}
+                            {allowedNav.find(n => n.view === view)?.icon}{" "}
                             <span className="font-semibold text-gray-700">
-                {allowedNav.find(n => n.view === view)?.label}
-              </span>
-            </span>
+                                {allowedNav.find(n => n.view === view)?.label}
+                            </span>
+                        </span>
                     </div>
                     <div className="flex items-center gap-3">
                         {/* Indicateur connexion API */}
                         <span className="flex items-center gap-1 text-xs text-gray-400">
-              <span className="w-2 h-2 bg-green-400 rounded-full inline-block" />
-              API connectée
-            </span>
+                            <span className="w-2 h-2 bg-green-400 rounded-full inline-block" />
+                            API connectée
+                        </span>
                         <RoleBadge role={auth.role} />
                     </div>
                 </header>
 
                 {/* Contenu de la vue */}
                 <main className="flex-1 overflow-y-auto p-6">
-                    {renderView()}
+                    <Suspense fallback={loadingFallback}>
+                        {renderViewFactory(view, auth)}
+                    </Suspense>
                 </main>
             </div>
         </div>

@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import {
     getCompanies, createCompanyWithAdmin,
-    updateCompany, deleteCompany,
+    /* updateCompany*/ deleteCompany,
 } from "../../api/companies";
-import { Button, Card, Input, Modal, Toast, RoleBadge, Badge } from "../../components/ui";
+import { Button, Card, Input, Modal, Toast, /*RoleBadge, Badge*/ } from "../../components/ui";
 import { useToast }  from "../../hooks/useToast";
 import { useApi }    from "../../hooks/useApi";
 import type { AuthState, CompanyResponse, CreateCompanyWithAdminRequest } from "../../types";
@@ -31,6 +31,7 @@ export function CompaniesView({ auth }: CompaniesViewProps) {
     const { execute: fetchCompanies, loading: loadingList } = useApi(getCompanies);
     const { execute: doCreate,       loading: creating }    = useApi(createCompanyWithAdmin);
     const { execute: doDelete,       loading: deleting }    = useApi(deleteCompany);
+    //const { execute: doUpdate,       loading: updating }    = useApi(updateCompany);
 
     // Charger la liste au montage
     useEffect(() => {
@@ -47,6 +48,7 @@ export function CompaniesView({ auth }: CompaniesViewProps) {
     }, []); // exécuté une seule fois au montage
 
     const handleCreate = async () => {
+        console.log(form)
         const result = await doCreate(form);
         if (!result) { notify("Erreur lors de la création.", "error"); return; }
         setCompanies(c => [...c, {
