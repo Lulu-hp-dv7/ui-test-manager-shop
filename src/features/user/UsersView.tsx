@@ -1,13 +1,8 @@
 import { useState } from "react";
-import { Badge } from "../../components/ui/Badge";
-import { Input } from "../../components/ui/Input";
-import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
-import { Modal } from "../../components/ui/Modal";
-import { Toast } from "../../components/ui/Toast";
+import { Badge, Input, Button, Card, Modal, Toast } from "../../components/ui";
 import { ROLE_LABEL, ROLE_BADGE } from "../../constants";
 import { MOCK_USERS } from "../../mock/mock";
-import type { Role } from "../../types";
+import type {Role, UserRole} from "../../types";
 
 export default function UsersView() {
     const [modal,setModal]   = useState(false);
@@ -102,7 +97,7 @@ export default function UsersView() {
                             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Rôle</label>
                             <select value={form.role} onChange={e=>setForm(f=>({...f,role:e.target.value as Role}))}
                                     className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-gray-50">
-                                {(["ADMIN","INVENTORY_MANAGER","SALES_MANAGER","SELLER","AUDITOR"] as Role[]).map(r=>(
+                                {(["ADMIN","INVENTORY_MANAGER","SALES_MANAGER","SELLER","AUDITOR"] as UserRole[]).map(r=>(
                                     <option key={r} value={r}>{ROLE_LABEL[r]}</option>
                                 ))}
                             </select>

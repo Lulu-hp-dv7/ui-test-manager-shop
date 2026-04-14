@@ -1,12 +1,8 @@
-import { ROLE_META, STATUS_META } from "../../constants";
-import type { UserRole, TransactionStatus } from "../../types";
+import { ROLE_META } from "../../constants";
+import type { UserRole } from "../../types";
 
-interface RoleBadgeProps { role: UserRole; }
-interface StatusBadgeProps { status: TransactionStatus; }
-
-/** Badge de rôle utilisateur (icône + label coloré). */
-export function RoleBadge({ role }: RoleBadgeProps) {
-    const m = ROLE_META[role];
+export function RoleBadge({ role }: { role: UserRole }) {
+    const m = ROLE_META[role] ?? { label: role, badge: "bg-gray-100 text-gray-600", icon: "?" };
     return (
         <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full border ${m.badge}`}>
       {m.icon} {m.label}
@@ -14,21 +10,21 @@ export function RoleBadge({ role }: RoleBadgeProps) {
     );
 }
 
-/** Badge de statut de transaction. */
-export function StatusBadge({ status }: StatusBadgeProps) {
-    const m = STATUS_META[status];
-    return (
-        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${m.badge}`}>
-      {m.label}
-    </span>
-    );
-}
-
-/** Badge générique (texte + classes CSS personnalisées). */
 export function Badge({ label, cls }: { label: string; cls: string }) {
     return (
         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${cls}`}>
       {label}
     </span>
+    );
+}
+
+export function ActiveBadge({ active }: { active: boolean }) {
+    return (
+        <Badge
+            label={active ? "Actif" : "Inactif"}
+            cls={active
+                ? "bg-green-100 text-green-700 border-green-200"
+                : "bg-gray-100 text-gray-500 border-gray-200"}
+        />
     );
 }

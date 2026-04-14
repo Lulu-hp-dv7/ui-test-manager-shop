@@ -1,159 +1,55 @@
-// ══════════════════════════════════════════════════════════════════════════════
-// types/index.ts
-// Source unique de vérité pour tous les types TypeScript du projet.
-// ══════════════════════════════════════════════════════════════════════════════
+import type {UserRole} from "./user.types.ts";
+import type {TransactionStatus, TransactionType} from "./shared.types.ts";
 
-// ── Rôles utilisateur ─────────────────────────────────────────────────────────
-export type UserRole =
-    | "SUPER_ADMIN"
-    | "ADMIN"
-    | "INVENTORY_MANAGER"
-    | "SALES_MANAGER"
-    | "SELLER"
-    | "AUDITOR";
+export type { UserRole, Role, UserResponse, CreateUserRequest, UpdateUserRequest }
+    from "./user.types";
 
-// Alias pour compatibilité avec les anciens composants qui utilisent "Role"
-// PRÉFÉRER UserRole dans le nouveau code
-export type Role = UserRole;
+export type {
+    AppView,
+    TransactionStatus,
+    TransactionType,
+    PageResponse,
+    ProblemDetail,
+}   from "./shared.types";
 
-// ── Navigation ────────────────────────────────────────────────────────────────
-export type AppView =
-    | "dashboard"
-    | "companies"
-    | "users"
-    | "catalogue"
-    | "stock"
-    | "transactions";
+export type { AuthState, LoginRequest, LoginResponse, JwtPayload }
+    from "./auth.types";
 
-// ── Transactions ──────────────────────────────────────────────────────────────
-export type TransactionStatus = "CREATED" | "PENDING" | "VALIDATED" | "CANCELLED";
-export type TransactionType   = "SALE" | "PURCHASE";
+export type {
+    CompanyResponse,
+    CompanyWithAdminResponse,
+    CompanyStatsResponse,
+    AdminInfo,
+    CreateCompanyWithAdminRequest,
+    UpdateCompanyRequest,
+}   from "./company.types";
 
-// ── Auth ──────────────────────────────────────────────────────────────────────
-export interface AuthState {
-    userId:       string;
-    email:        string;
-    role:         UserRole;
-    name:         string;
-    companyId?:   string;   // undefined pour SUPER_ADMIN
-    companyName?: string;   // undefined pour SUPER_ADMIN
-    accessToken:  string;
-    refreshToken: string;
-}
+export type {
+    Category,
+    Product,
+    ProductVariant,
+    VariantSearchResult,
+    PriceHistory,
+    CreateCategoryRequest,
+    UpdateCategoryRequest,
+    CreateProductRequest,
+    UpdateProductRequest,
+    CreateVariantRequest,
+    UpdateVariantRequest,
+    SetPriceRequest,
+}   from "./catalogue.types";
 
-// ── Réponses API ──────────────────────────────────────────────────────────────
-export interface LoginResponse {
-    accessToken:  string;
-    refreshToken: string;
-    role:         string;
-}
-
-export interface CompanyResponse {
-    id:                 string;
-    name:               string;
-    registrationNumber: string;
-    address:            string;
-    createdAt:          string;
-}
-
-export interface AdminInfo {
-    id:        string;
-    firstName: string;
-    lastName:  string;
-    email:     string;
-    role:      UserRole;
-}
-
-// Réponse de POST /api/companies (Company + Admin créés ensemble)
-export interface CompanyWithAdminResponse {
-    companyId:        string;
-    companyName:      string;
-    registrationNumber: string;
-    address:          string;
-    companyCreatedAt: string;
-    admin:            AdminInfo;
-}
-
-export interface UserResponse {
-    id:        string;
-    firstName: string;
-    lastName:  string;
-    email:     string;
-    role:      UserRole;
-    companyId: string;
-    active:    boolean;
-    createdAt: string;
-}
-
-// Format de pagination Spring Boot
-export interface PageResponse<T> {
-    content:       T[];
-    totalElements: number;
-    totalPages:    number;
-    number:        number;   // page courante (0-based)
-    size:          number;
-    first:         boolean;
-    last:          boolean;
-    empty:         boolean;
-}
-
-// ── Requêtes API ──────────────────────────────────────────────────────────────
-export interface LoginRequest {
-    email:    string;
-    password: string;
-}
-
-export interface CreateCompanyWithAdminRequest {
-    name:               string;
-    registrationNumber: string;
-    address:            string;
-    adminFirstName:     string;
-    adminLastName:      string;
-    adminEmail:         string;
-    adminPassword:      string;
-}
-
-export interface UpdateCompanyRequest {
-    name?:               string;
-    registrationNumber?: string;
-    address?:            string;
-}
-
-export interface CreateUserRequest {
-    firstName: string;
-    lastName:  string;
-    email:     string;
-    password:  string;
-    role:      UserRole;
-}
-
-export interface UpdateUserRequest {
-    firstName?: string;
-    lastName?:  string;
-    email?:     string;
-    password?:  string;
-    role?:      UserRole;
-}
-
-// ── Format d'erreur RFC 7807 ──────────────────────────────────────────────────
-export interface ProblemDetail {
-    type:   string;
-    title:  string;
-    status: number;
-    detail: string;
-}
-
-// ── Types des données mock ─────────────────────────────────────────────────────
-// Ces types correspondent aux données de mock/mock.ts
-// En production ils seront remplacés par les types API ci-dessus
+// ── Types mock (compatibilité mock/mock.ts) ───────────────────────────────────
+// Ces interfaces sont utilisées uniquement par mock/mock.ts
+// Elles seront supprimées quand les vues seront toutes connectées à l'API réelle
 
 export interface MockCompany {
-    id:       string;
-    name:     string;
+    id:        string;
+    name:      string;
     regNumber: string;
-    address:  string;
-    users:    number;
-    active:   boolean;
+    address:   string;
+    users:     number;
+    active:    boolean;
 }
 
 export interface MockUser {
@@ -166,23 +62,24 @@ export interface MockUser {
     createdAt: string;
 }
 
-export interface Category {
+// Types mock catalogue (structure simplifiée pour les données statiques)
+export interface MockCategory {
     id:         string;
     name:       string;
     delayAlert: number;
-    products:   number;
+    products:   number;   // compteur dénormalisé, absent de l'API réelle
 }
 
-export interface Product {
-    id:          string;
-    name:        string;
-    category:    string;
+export interface MockProduct {
+    id:           string;
+    name:         string;
+    category:     string;  // nom de la catégorie (pas l'UUID)
     isPerishable: boolean;
-    active:      boolean;
-    variants:    number;
+    active:       boolean;
+    variants:     number;
 }
 
-export interface Variant {
+export interface MockVariant {
     id:       string;
     sku:      string;
     name:     string;
@@ -193,7 +90,7 @@ export interface Variant {
     expiring?: string;
 }
 
-export interface StockItem {
+export interface MockStockItem {
     id:       string;
     sku:      string;
     name:     string;
@@ -203,7 +100,7 @@ export interface StockItem {
     expDate?: string;
 }
 
-export interface Transaction {
+export interface MockTransaction {
     id:      string;
     type:    TransactionType;
     partner: string;

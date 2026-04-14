@@ -1,21 +1,30 @@
 import { useState, useCallback } from "react";
 
-type ToastType = "success" | "error" | "warning";
+export type ToastType = "success" | "error" | "warning";
 
-interface ToastState {
+export interface ToastItem {
+    id:      number;
     message: string;
     type:    ToastType;
 }
 
 export function useToast() {
-    const [toast, setToast] = useState<ToastState | null>(null);
+    const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-    // useCallback évite de recréer la fonction à chaque render
     const notify = useCallback((message: string, type: ToastType = "success") => {
-        setToast({ message, type });
+        const id = Date.now();
+        setToasts(t => [...t, { id, message, type }]);
+        // Auto-dismiss après 3.5s
+        setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3500);
     }, []);
 
-    const dismiss = useCallback(() => setToast(null), []);
+    const dismiss = useCallback((id: number) => {
+        setToasts(t => t.filter(x => x.id !== id));
+    }, []);
 
-    return { toast, notify, dismiss };
+    const clearAll = useCallback(()=> {
+        setToasts([])
+    },[])
+
+    return { toasts, notify, dismiss, clearAll };
 }

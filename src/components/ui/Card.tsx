@@ -1,11 +1,8 @@
 import React from "react";
 
-interface CardProps {
-    children:  React.ReactNode;
-    className?: string;
-}
-
-export function Card({ children, className = "" }: CardProps) {
+export function Card({ children, className = "" }: {
+    children: React.ReactNode; className?: string;
+}) {
     return (
         <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm ${className}`}>
             {children}

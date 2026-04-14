@@ -1,6 +1,8 @@
 import { Button, Card }  from "../../components/ui";
 import { MOCK_STOCK }    from "../../mock/mock";
-import type { AuthState, UserRole } from "../../types";
+import type {AuthState} from "../../types";
+import type {UserRole} from "../../types";
+// import type { AuthState, UserRole } from "../../types";
 
 interface StockViewProps { auth: AuthState; }
 

@@ -1,58 +1,65 @@
+
 import { useState, useEffect, useCallback, Suspense } from "react";
-import { logout as apiLogout }  from "./api/auth";
-import { LoginPage }            from "./features/auth/LoginPage";
-import { RoleBadge }            from "./components/ui";
-import { NAV_ITEMS }            from "./constants";
-import type { AuthState, AppView } from "./types";
-import { renderViewFactory } from "./factory/viewFactory";
+import { logout as apiLogout } from "./api/auth";
+import { LoginPage }           from "./features/auth/LoginPage";
+import { RoleBadge, ToastContainer } from "./components/ui";
+import { NAV_ITEMS }           from "./constants";
+import { renderViewFactory }   from "./factory/viewFactory";
+import { useToast }            from "./hooks/useToast";
+import type { AppView, AuthState }      from "./types";
 
-
-// ── Composant racine ──────────────────────────────────────────────────────────
 export default function App() {
     const [auth,      setAuth]      = useState<AuthState | null>(null);
     const [view,      setView]      = useState<AppView>("dashboard");
     const [collapsed, setCollapsed] = useState(false);
 
-    // Écoute l'événement de déconnexion forcée (refresh token expiré)
-    // Déclenché par l'intercepteur Axios dans api/client.ts
+    // Toast global — pour les événements système (rate limit, logout forcé)
+    const { toasts, notify, dismiss } = useToast();
+
+    // Déconnexion forcée (refresh token expiré) ou rate limit
     useEffect(() => {
-        const handler = () => { setAuth(null); setView("dashboard"); };
-        window.addEventListener("auth:logout", handler);
-        return () => window.removeEventListener("auth:logout", handler);
-    }, []);
+        const onLogout = () => { setAuth(null); setView("dashboard"); };
+        const onRateLimit = (e: Event) => {
+            const msg = (e as CustomEvent<string>).detail
+                ?? "Trop de requêtes. Veuillez patienter.";
+            notify(msg, "warning");
+        };
+        window.addEventListener("auth:logout",   onLogout);
+        window.addEventListener("api:ratelimit", onRateLimit);
+        return () => {
+            window.removeEventListener("auth:logout",   onLogout);
+            window.removeEventListener("api:ratelimit", onRateLimit);
+        };
+    }, [notify]);
 
     const handleLogin = useCallback((a: AuthState) => {
         setAuth(a);
         setView("dashboard");
     }, []);
 
-    const handleLogout = useCallback(() => {
-        apiLogout();          // supprime accessToken + refreshToken du localStorage
+    const handleLogout = useCallback(async () => {
+        await apiLogout(auth?.refreshToken);
         setAuth(null);
         setView("dashboard");
-    }, []);
+    }, [auth]);
 
-    // Redirige vers le login si non authentifié
     if (!auth) return <LoginPage onLogin={handleLogin} />;
 
-    // Filtre la navigation selon le rôle de l'utilisateur connecté
     const allowedNav = NAV_ITEMS.filter(n => n.roles.includes(auth.role));
 
-    // Spinner affiché pendant le chargement lazy des vues
-    const loadingFallback = (
-        <div className="flex items-center justify-center h-64 text-gray-400 gap-2">
-            <span className="animate-spin text-xl">⏳</span>
-            <span>Chargement...</span>
-        </div>
-    );
-
-    // Rendu conditionnel de la vue active
-    
+    // Initiales pour l'avatar (ex: "Jean Dupont" → "JD")
+    const initials = auth.name
+        .split(" ")
+        .map(n => n[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase();
 
     return (
         <div className="flex h-screen bg-gray-50 font-sans overflow-hidden">
+            <ToastContainer toasts={toasts} onDismiss={dismiss} />
 
-            {/* ── SIDEBAR ─────────────────────────────────────────────────────── */}
+            {/* ── SIDEBAR ─────────────────────────────────────────────────── */}
             <aside className={`${collapsed ? "w-16" : "w-60"} bg-slate-900 flex flex-col shrink-0 transition-all duration-200`}>
 
                 {/* Logo */}
@@ -61,7 +68,7 @@ export default function App() {
                     {!collapsed && <span className="font-bold text-white text-sm truncate">Manager Shop</span>}
                 </div>
 
-                {/* Contexte entreprise ou accès global */}
+                {/* Contexte entreprise */}
                 {!collapsed && (
                     auth.companyName
                         ? (
@@ -80,17 +87,13 @@ export default function App() {
                 {/* Navigation */}
                 <nav className="flex-1 p-2 space-y-0.5 mt-2 overflow-y-auto">
                     {allowedNav.map(item => (
-                        <button
-                            key={item.view}
-                            onClick={() => setView(item.view)}
-                            title={collapsed ? item.label : ""}
-                            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all
-                ${view === item.view
-                                ? "bg-indigo-600 text-white"
-                                : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                            }
-                ${collapsed ? "justify-center" : ""}`}
-                        >
+                        <button key={item.view} onClick={() => setView(item.view)}
+                                title={collapsed ? item.label : ""}
+                                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all
+                                ${view === item.view
+                                    ? "bg-indigo-600 text-white"
+                                    : "text-slate-400 hover:bg-slate-800 hover:text-white"}
+                                ${collapsed ? "justify-center" : ""}`}>
                             <span className="text-base shrink-0">{item.icon}</span>
                             {!collapsed && <span className="font-medium truncate">{item.label}</span>}
                         </button>
@@ -102,9 +105,8 @@ export default function App() {
                     {!collapsed && (
                         <div className="px-3 py-2 mb-1">
                             <div className="flex items-center gap-2">
-                                {/* Avatar initiales */}
                                 <div className="w-7 h-7 rounded-full bg-indigo-500 flex items-center justify-center text-xs font-bold text-white shrink-0">
-                                    {auth.name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase()}
+                                    {initials}
                                 </div>
                                 <div className="min-w-0">
                                     <div className="text-xs font-semibold text-white truncate">{auth.name}</div>
@@ -113,32 +115,23 @@ export default function App() {
                             </div>
                         </div>
                     )}
-                    <button
-                        onClick={handleLogout}
-                        title="Déconnexion"
-                        className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-red-400 hover:bg-slate-800 transition-all ${collapsed ? "justify-center" : ""}`}
-                    >
+                    <button onClick={handleLogout} title="Déconnexion"
+                            className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-red-400 hover:bg-slate-800 transition-all ${collapsed ? "justify-center" : ""}`}>
                         <span>🚪</span>
                         {!collapsed && <span>Déconnexion</span>}
                     </button>
                 </div>
             </aside>
 
-            {/* ── MAIN ────────────────────────────────────────────────────────── */}
+            {/* ── MAIN ──────────────────────────────────────────────────────── */}
             <div className="flex-1 flex flex-col overflow-hidden">
-
-                {/* Topbar */}
                 <header className="bg-white border-b border-gray-100 px-6 h-14 flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-3">
-                        {/* Bouton collapse sidebar */}
-                        <button
-                            onClick={() => setCollapsed(!collapsed)}
-                            className="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100"
-                            title={collapsed ? "Ouvrir le menu" : "Réduire le menu"}
-                        >
+                        <button onClick={() => setCollapsed(!collapsed)}
+                                className="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100"
+                                title={collapsed ? "Ouvrir le menu" : "Réduire le menu"}>
                             {collapsed ? "▶" : "◀"}
                         </button>
-                        {/* Titre de la vue active */}
                         <span className="text-sm">
                             {allowedNav.find(n => n.view === view)?.icon}{" "}
                             <span className="font-semibold text-gray-700">
@@ -147,7 +140,6 @@ export default function App() {
                         </span>
                     </div>
                     <div className="flex items-center gap-3">
-                        {/* Indicateur connexion API */}
                         <span className="flex items-center gap-1 text-xs text-gray-400">
                             <span className="w-2 h-2 bg-green-400 rounded-full inline-block" />
                             API connectée
@@ -156,9 +148,13 @@ export default function App() {
                     </div>
                 </header>
 
-                {/* Contenu de la vue */}
                 <main className="flex-1 overflow-y-auto p-6">
-                    <Suspense fallback={loadingFallback}>
+                    <Suspense fallback={
+                        <div className="flex items-center justify-center h-64 text-gray-400 gap-2">
+                            <span className="animate-spin text-xl">⏳</span>
+                            <span>Chargement...</span>
+                        </div>
+                    }>
                         {renderViewFactory(view, auth)}
                     </Suspense>
                 </main>

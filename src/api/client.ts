@@ -5,10 +5,10 @@ import axios, {
     type AxiosResponse,
     type AxiosError,
 } from "axios";
-import type { LoginResponse } from "../types";
+import type {LoginResponse} from "../types";
 
 // URL de base de l'API Spring Boot
-const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8080") + "/api/v1";
 
 // Clés de stockage localStorage
 const ACCESS_KEY  = "accessToken";
@@ -67,6 +67,14 @@ api.interceptors.response.use(
             _retry?: boolean;
         };
 
+        // 429 Too Many Requests → événement global (LoginPage l'écoute)
+        if (error.response?.status === 429) {
+            window.dispatchEvent(new CustomEvent("api:ratelimit", {
+                detail: "Trop de tentatives. Veuillez patienter avant de réessayer.",
+            }));
+            return Promise.reject(error);
+        }
+
         // Si 401 et qu'on n'a pas encore tenté le refresh
         if (error.response?.status === 401 && !originalRequest._retry) {
             originalRequest._retry = true; // marque pour ne pas boucler indéfiniment
@@ -92,7 +100,7 @@ api.interceptors.response.use(
 
                 // Appel POST /api/auth/refresh pour obtenir un nouveau accessToken
                 const { data } = await axios.post<LoginResponse>(
-                    `${BASE_URL}/api/auth/refresh`,
+                    `${BASE_URL}/auth/refresh`,
                     { refreshToken }
                 );
 
