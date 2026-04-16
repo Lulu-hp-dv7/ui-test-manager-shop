@@ -3,9 +3,9 @@ import { ToastContainer }   from "../../components/ui";
 import { CategoriesTab }    from "./categories/CategoriesTab";
 import { useToast }         from "../../hooks/useToast";
 import type { AuthState }   from "../../types";
-// import { ProductsTab }   from "./products/ProductsTab";   // à créer
-// import { VariantsTab }   from "./variants/VariantsTab";   // à créer
-// import { PricesTab }     from "./prices/PricesTab";       // à créer
+import { ProductsTab }   from "./products/ProductsTab";   // à créer
+import { VariantsTab }   from "./variants/VariantsTab";   // à créer
+import { PricesTab }     from "./prices/PricesTab";       // à créer
 
 type CatalogueTab = "categories" | "products" | "variants" | "prices";
 
@@ -47,6 +47,9 @@ export function CatalogueView({ auth }: CatalogueViewProps) {
 
             {/* Contenu de l'onglet actif */}
             {tab === "categories" && <CategoriesTab auth={auth} />}
+            {tab === "products"   && <ProductsTab   auth={auth} />}
+            {tab === "variants"   && <VariantsTab   auth={auth} />}
+            {tab === "prices"     && <PricesTab     auth={auth} />}
             {tab === "products"   && (
                 <div className="text-center py-16 text-gray-400">
                     <p className="text-4xl mb-3">🚧</p>

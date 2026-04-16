@@ -3,51 +3,67 @@ import type {LoginRequest, LoginResponse} from "../types";
 
 /**
  * POST /auth/login
- * Retourne les tokens et le rôle de l'utilisateur.
+ *
+ * Envoie email + password + rememberMe.
+ * Reçoit :
+ *   - accessToken dans le JSON → stocké en mémoire via tokenStore
+ *   - refreshToken dans un cookie HttpOnly → géré automatiquement par le navigateur
+ *
+ * Plus aucun token dans localStorage.
  */
 export async function login(body: LoginRequest): Promise<LoginResponse> {
-    // On utilise axios directement (pas api) pour éviter l'intercepteur
-    // qui tenterait un refresh inutile si le login échoue
     const { data } = await api.post<LoginResponse>("/auth/login", body);
-    // Stocker les tokens pour les requêtes suivantes
-    tokenStore.setTokens(data.accessToken, data.refreshToken);
+    // Stocker l'access token EN MÉMOIRE uniquement
+    tokenStore.setAccess(data.accessToken);
     return data;
 }
 
 /**
  * POST /auth/logout
- * Logout : supprime les tokens locaux.
  *
- * Blackliste les tokens côté serveur, puis vide le localStorage.
- * try/finally garantit que le localStorage est vidé même si l'API échoue.
- * Pas d'appel API côté serveur (tokens JWT sont stateless).
+ * Envoie l'access token dans le header Authorization.
+ * Le serveur :
+ *   1. Blackliste l'access token
+ *   2. Révoque le refresh token en base
+ *   3. Supprime le cookie HttpOnly (Set-Cookie: refresh_token=; Max-Age=0)
+ *
+ * On vide l'access token en mémoire dans tous les cas (finally).
  */
-export async function logout(refreshToken?: string): Promise<void> {
+export async function logout(): Promise<void> {
     try {
         const accessToken = tokenStore.getAccess();
         if (accessToken) {
             await api.post(
                 "/auth/logout",
-                refreshToken ? { refreshToken } : {},
-                { headers: { Authorization: `Bearer ${accessToken}` } },
+                {},
             );
+            // Le cookie est supprimé par le serveur dans la réponse
         }
     } catch {
         // Erreur réseau ignorée — le token expirera naturellement
     } finally {
-        tokenStore.clear();
+        tokenStore.clearAccess();
     }
 }
 
 /**
- * POST /auth/refresh — exposé pour les tests.
- * En usage normal, c'est l'intercepteur Axios de client.ts qui l'appelle.
+ * POST /auth/refresh
+ *
+ * Appelé par :
+ *   1. L'intercepteur Axios (automatique sur 401)
+ *   2. restoreSession() au démarrage de l'app
+ *
+ * Le navigateur envoie le cookie HttpOnly automatiquement.
+ * Reçoit un nouvel accessToken dans le JSON.
  */
-export async function refreshAccessToken(
-    refreshToken: string,
-): Promise<LoginResponse> {
-    const { data } = await api.post<LoginResponse>("/auth/refresh", {
-        refreshToken,
-    });
-    return data;
+export async function refreshSession(): Promise<LoginResponse | null> {
+    try {
+        const { data } = await api.post<LoginResponse>("/auth/refresh", {});
+        tokenStore.setAccess(data.accessToken);
+        return data;
+    } catch {
+        // Cookie absent ou révoqué → utilisateur déconnecté
+        tokenStore.clearAccess();
+        return null;
+    }
 }

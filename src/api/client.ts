@@ -1,38 +1,35 @@
-
 import axios, {
     type AxiosInstance,
     type InternalAxiosRequestConfig,
     type AxiosResponse,
     type AxiosError,
 } from "axios";
-import type {LoginResponse} from "../types";
+import type { LoginResponse } from "../types";
 
 // URL de base de l'API Spring Boot
 const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8080") + "/api/v1";
 
 // Clés de stockage localStorage
-const ACCESS_KEY  = "accessToken";
-const REFRESH_KEY = "refreshToken";
+let _accessToken: string | null = null;
 
 // ── Helpers de stockage ───────────────────────────────────────────────────────
 export const tokenStore = {
-    getAccess:     ()        => localStorage.getItem(ACCESS_KEY),
-    getRefresh:    ()        => localStorage.getItem(REFRESH_KEY),
-    setTokens: (a: string, r: string) => {
-        localStorage.setItem(ACCESS_KEY,  a);
-        localStorage.setItem(REFRESH_KEY, r);
-    },
-    clear: () => {
-        localStorage.removeItem(ACCESS_KEY);
-        localStorage.removeItem(REFRESH_KEY);
-    },
+    getAccess: () => _accessToken,
+    setAccess: (t: string) => {_accessToken = t;},
+    clearAccess: () => {_accessToken = null;},
 };
 
 // ── Création de l'instance Axios ──────────────────────────────────────────────
 const api: AxiosInstance = axios.create({
     baseURL: BASE_URL,
-    headers: { "Content-Type": "application/json" },
+    headers: {"Content-Type": "application/json"},
     timeout: 10_000, // 10 secondes max par requête
+    /**
+     * withCredentials: true — OBLIGATOIRE pour envoyer les cookies cross-origin.
+     * Sans ce flag, le navigateur n'envoie pas le cookie refresh_token
+     * sur les requêtes vers localhost:8080 depuis localhost:5173.
+     */
+    withCredentials:true
 });
 
 // ── Intercepteur REQUEST : injecte le JWT dans chaque requête ─────────────────
@@ -95,26 +92,28 @@ api.interceptors.response.use(
             isRefreshing = true;
 
             try {
-                const refreshToken = tokenStore.getRefresh();
-                if (!refreshToken) throw new Error("No refresh token");
 
-                // Appel POST /api/auth/refresh pour obtenir un nouveau accessToken
-                const { data } = await axios.post<LoginResponse>(
+                /**
+                 * POST /auth/refresh — PAS de body refresh token.
+                 * Le navigateur envoie le cookie HttpOnly automatiquement
+                 * grâce à withCredentials: true.
+                 */
+                const {data} = await axios.post<LoginResponse>(
                     `${BASE_URL}/auth/refresh`,
-                    { refreshToken }
+                    {},
+                    {withCredentials: true}
                 );
 
                 // Stocker le nouveau accessToken
-                tokenStore.setTokens(data.accessToken, refreshToken);
+                tokenStore.setAccess(data.accessToken);
                 processQueue(null, data.accessToken);
-
-                // Relancer la requête originale avec le nouveau token
                 originalRequest.headers.Authorization = `Bearer ${data.accessToken}`;
+                // Relancer la requête originale avec le nouveau token
                 return api(originalRequest);
             } catch (refreshError) {
                 // Refresh échoué → déconnecter l'utilisateur
                 processQueue(refreshError, null);
-                tokenStore.clear();
+                tokenStore.clearAccess();
                 // Déclencher un événement pour que l'UI redirige vers le login
                 window.dispatchEvent(new Event("auth:logout"));
                 return Promise.reject(refreshError);
