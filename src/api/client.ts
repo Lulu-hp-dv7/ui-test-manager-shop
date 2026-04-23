@@ -4,7 +4,7 @@ import axios, {
     type AxiosResponse,
     type AxiosError,
 } from "axios";
-import type { LoginResponse } from "../types";
+import type {LoginResponse} from "../types";
 
 // URL de base de l'API Spring Boot
 const BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8080") + "/api/v1";
@@ -15,8 +15,12 @@ let _accessToken: string | null = null;
 // ── Helpers de stockage ───────────────────────────────────────────────────────
 export const tokenStore = {
     getAccess: () => _accessToken,
-    setAccess: (t: string) => {_accessToken = t;},
-    clearAccess: () => {_accessToken = null;},
+    setAccess: (t: string) => {
+        _accessToken = t;
+    },
+    clearAccess: () => {
+        _accessToken = null;
+    },
 };
 
 // ── Création de l'instance Axios ──────────────────────────────────────────────
@@ -29,7 +33,7 @@ const api: AxiosInstance = axios.create({
      * Sans ce flag, le navigateur n'envoie pas le cookie refresh_token
      * sur les requêtes vers localhost:8080 depuis localhost:5173.
      */
-    withCredentials:true
+    withCredentials: true
 });
 
 // ── Intercepteur REQUEST : injecte le JWT dans chaque requête ─────────────────
@@ -127,3 +131,5 @@ api.interceptors.response.use(
 );
 
 export default api;
+
+// TODO: A chaque Save Le Navigateur me demande de SAVE DATA USER

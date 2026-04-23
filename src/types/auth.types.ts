@@ -2,12 +2,15 @@ import type { UserRole } from "./user.types";
 
 /** Payload décodé du JWT (claims définis dans JwtService.java) */
 export interface JwtPayload {
-    sub:        string;              // userId (UUID)
-    companyId?: string;              // absent pour SUPER_ADMIN
-    role:       string;
-    type:       "access" | "refresh";
-    iat:        number;
-    exp:        number;
+    sub:          string;              // userId (UUID)
+    companyId?:   string;              // absent pour SUPER_ADMIN
+    role:         string;
+    type:         "access" | "refresh";
+    iat:          number;
+    exp:          number;
+    email?:       string;
+    companyName?: string;
+    name?:        string;
 }
 
 /**
@@ -25,21 +28,21 @@ export interface AuthState {
     userId:       string;
     email:        string;
     role:         UserRole;
-    name:         string;            // ← requis par App.tsx (initiales avatar + sidebar)
-    companyId?:   string;            // absent pour SUPER_ADMIN
-    companyName?: string;            // absent pour SUPER_ADMIN
+    name:         string;
+    companyId?:   string;
+    companyName?: string;
     accessToken:  string;
-    refreshToken: string;
+    refreshToken: string;   // toujours "" — dans le cookie HttpOnly
 }
 
 export interface LoginRequest {
-    email:    string;
-    password: string;
-    rememberMe: boolean;
+    email:      string;
+    password:   string;
+    rememberMe: boolean;   // ← NOUVEAU : false = 1 jour, true = 7 jours
 }
 
 export interface LoginResponse {
     accessToken:  string;
-    refreshToken: string;
-    role:         string;
+    refreshToken: string | null;  // null — dans le cookie, pas dans le JSON
+    role:         string | null;
 }

@@ -1,28 +1,67 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
-import { logout as apiLogout } from "./api/auth";
+import {logout as apiLogout, refreshSession} from "./api/auth";
 import { LoginPage }           from "./features/auth/LoginPage";
 import { RoleBadge, ToastContainer } from "./components/ui";
 import { NAV_ITEMS }           from "./constants";
 import { renderViewFactory }   from "./factory/viewFactory";
 import { useToast }            from "./hooks/useToast";
-import type { AppView, AuthState }      from "./types";
+import type {AppView, AuthState, UserRole} from "./types";
+import {decodeJwtPayload} from "./utils/jwt.ts";
 
 export default function App() {
     const [auth,      setAuth]      = useState<AuthState | null>(null);
     const [view,      setView]      = useState<AppView>("dashboard");
     const [collapsed, setCollapsed] = useState(false);
+    // Vrai pendant la tentative de restauration de session au démarrage
+    const [restoring, setRestoring] = useState(true);
 
     // Toast global — pour les événements système (rate limit, logout forcé)
     const { toasts, notify, dismiss } = useToast();
 
-    // Déconnexion forcée (refresh token expiré) ou rate limit
+    /**
+     * RESTAURATION DE SESSION AU DÉMARRAGE
+     * ─────────────────────────────────────
+     * Quand l'utilisateur recharge la page :
+     *  - L'access token en mémoire est perdu (JS repart de zéro)
+     *  - Le cookie HttpOnly est toujours présent dans le navigateur
+     *
+     * On appelle /auth/refresh :
+     *  - Succès → nouveau access token, on reconstruit l'AuthState
+     *  - Échec  → cookie absent/expiré → page de login
+     */
     useEffect(() => {
-        const onLogout = () => { setAuth(null); setView("dashboard"); };
+        const restore = async () => {
+            const data = await refreshSession();
+            if (data?.accessToken) {
+                try {
+                    const payload = decodeJwtPayload(data.accessToken);
+                    // En production : faire GET /auth/me pour avoir email, name, companyName
+                    // Pour l'instant on utilise une valeur générique
+                    setAuth({
+                        userId:       payload.sub,
+                        email:        payload.email ?? "",
+                        role:         payload.role as UserRole,
+                        name:         payload.name ?? payload.email?.split("@")[0] ?? "Utilisateur",
+                        companyId:    payload.companyId,
+                        companyName:  payload.companyName,
+                        accessToken:  data.accessToken,
+                        refreshToken: "", // pas exposé côté JS — dans le cookie
+                    });
+                } catch {
+                    // JWT malformé → page de login
+                }
+            }
+            setRestoring(false);
+        };
+        restore();
+    }, []);
+
+    // Écouter les événements système
+    useEffect(() => {
+        const onLogout    = () => { setAuth(null); setView("dashboard"); };
         const onRateLimit = (e: Event) => {
-            const msg = (e as CustomEvent<string>).detail
-                ?? "Trop de requêtes. Veuillez patienter.";
-            notify(msg, "warning");
+            notify((e as CustomEvent<string>).detail ?? "Trop de requêtes.", "warning");
         };
         window.addEventListener("auth:logout",   onLogout);
         window.addEventListener("api:ratelimit", onRateLimit);
@@ -38,10 +77,22 @@ export default function App() {
     }, []);
 
     const handleLogout = useCallback(async () => {
-        await apiLogout(auth?.refreshToken);
+        await apiLogout();
         setAuth(null);
         setView("dashboard");
-    }, [auth]);
+    }, []);
+
+    // Écran de chargement pendant la restauration de session
+    if (restoring) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-slate-900">
+                <div className="text-center text-white space-y-3">
+                    <div className="text-4xl animate-pulse">📦</div>
+                    <div className="text-sm text-slate-400">Restauration de la session…</div>
+                </div>
+            </div>
+        );
+    }
 
     if (!auth) return <LoginPage onLogin={handleLogin} />;
 
