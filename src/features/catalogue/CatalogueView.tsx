@@ -6,14 +6,17 @@ import type { AuthState }   from "../../types";
 import { ProductsTab }   from "./products/ProductsTab";   // à créer
 import { VariantsTab }   from "./variants/VariantsTab";   // à créer
 import { PricesTab }     from "./prices/PricesTab";       // à créer
+import { ImportExportTab } from "./imports/ImportExportTab";
 
-type CatalogueTab = "categories" | "products" | "variants" | "prices";
+
+type CatalogueTab = "categories" | "products" | "variants" | "prices" | "imports";
 
 const TABS: { id: CatalogueTab; label: string; icon: string }[] = [
-    { id: "categories", label: "Catégories",      icon: "🏷️" },
+    { id: "categories", label: "Catégories",       icon: "🏷️" },
     { id: "products",   label: "Produits",         icon: "📦" },
     { id: "variants",   label: "Variantes (SKU)",  icon: "🔖" },
     { id: "prices",     label: "Prix",             icon: "💰" },
+    { id: "imports",    label: "Import / Export",  icon: "📥" },
 ];
 
 interface CatalogueViewProps { auth: AuthState; }
@@ -68,6 +71,7 @@ export function CatalogueView({ auth }: CatalogueViewProps) {
                     <p className="font-medium">PricesTab — à créer dans features/catalogue/prices/</p>
                 </div>
             )}
+            {tab === "imports" && <ImportExportTab auth={auth} />}
         </div>
     );
 }

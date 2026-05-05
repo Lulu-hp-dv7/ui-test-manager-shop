@@ -6,7 +6,7 @@ import { LoginPage }               from "./features/auth/LoginPage";
 import { Spinner }                 from "./components/ui";
 import { logout as apiLogout, refreshSession } from "./api/auth";
 import { decodeJwtPayload }        from "./utils/jwt";
-import type { AuthState, UserRole } from "./types";
+import type { UserRole } from "./types";
 
 // Comptes démo — partagés entre LoginPage et App
 export const DEMO_ACCOUNTS = [

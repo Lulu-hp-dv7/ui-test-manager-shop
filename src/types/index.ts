@@ -1,6 +1,8 @@
 import type {UserRole} from "./user.types.ts";
 import type {TransactionStatus, TransactionType} from "./shared.types.ts";
 
+export type {ImportType, ImportStatus, ImportErrorLine, ImportJobResponse, ImportErrorResponse } from './import.types.ts'
+
 export type { UserRole, Role, UserResponse, CreateUserRequest, UpdateUserRequest }
     from "./user.types";
 
