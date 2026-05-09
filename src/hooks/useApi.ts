@@ -2,10 +2,17 @@ import { useState, useCallback } from "react";
 import { AxiosError } from "axios";
 import type { ProblemDetail } from "../types";
 
+export interface ApiError {
+    status:  number;
+    code:    string;
+    detail:  string;
+    fields?: string[];
+}
+
 interface ApiState<T> {
     data:    T | null;
     loading: boolean;
-    error:   string | null;
+    error:   ApiError | null;
 }
 
 /**
@@ -25,22 +32,28 @@ export function useApi<TArgs extends unknown[], TResult>(
         data: null, loading: false, error: null,
     });
 
-    const execute = useCallback(async (...args: TArgs): Promise<TResult | null> => {
-        setState({ data: null, loading: true, error: null });
-        try {
-            const result = await apiFn(...args);
-            setState({ data: result, loading: false, error: null });
-            return result;
-        } catch (err) {
-            const axiosErr = err as AxiosError<ProblemDetail>;
-            const message =
-                axiosErr.response?.data?.detail ??
-                axiosErr.message ??
-                "Une erreur inattendue s'est produite.";
-            setState({ data: null, loading: false, error: message });
-            return null;
-        }
-    }, [apiFn]);
+    const execute = useCallback(
+        async (...args: TArgs): Promise<TResult | null> => {
+            setState(s => ({ ...s, loading: true, error: null }));
+            try {
+                const result = await apiFn(...args);
+                setState({ data: result, loading: false, error: null });
+                return result;
+            } catch (err) {
+                const ax  = err as AxiosError<ProblemDetail>;
+                const res = ax.response;
+                const apiError: ApiError = {
+                    status: res?.status ?? 0,
+                    code:   res?.data?.title  ?? "UNKNOWN",
+                    detail: res?.data?.detail ?? ax.message ?? "Erreur inattendue.",
+                    fields: res?.data?.fields,
+                };
+                setState({ data: null, loading: false, error: apiError });
+                return null;
+            }
+        },
+        [apiFn]
+    );
 
     return { ...state, execute };
 }

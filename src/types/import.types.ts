@@ -1,5 +1,5 @@
 /** Types d'import supportés — doit correspondre à l'enum Java ImportType */
-export type ImportType = "PRODUCT" | "CATEGORY" | "PRICE";
+export type ImportType = "PRODUCT" | "CATEGORY" | "PRICE" | "VARIANT";
 
 /** Statuts du pipeline d'import */
 export type ImportStatus =

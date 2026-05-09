@@ -49,29 +49,11 @@ export function CatalogueView({ auth }: CatalogueViewProps) {
             </div>
 
             {/* Contenu de l'onglet actif */}
-            {tab === "categories" && <CategoriesTab auth={auth} />}
-            {tab === "products"   && <ProductsTab   auth={auth} />}
-            {tab === "variants"   && <VariantsTab   auth={auth} />}
-            {tab === "prices"     && <PricesTab     auth={auth} />}
-            {tab === "products"   && (
-                <div className="text-center py-16 text-gray-400">
-                    <p className="text-4xl mb-3">🚧</p>
-                    <p className="font-medium">ProductsTab — à créer dans features/catalogue/products/</p>
-                </div>
-            )}
-            {tab === "variants" && (
-                <div className="text-center py-16 text-gray-400">
-                    <p className="text-4xl mb-3">🚧</p>
-                    <p className="font-medium">VariantsTab — à créer dans features/catalogue/variants/</p>
-                </div>
-            )}
-            {tab === "prices" && (
-                <div className="text-center py-16 text-gray-400">
-                    <p className="text-4xl mb-3">🚧</p>
-                    <p className="font-medium">PricesTab — à créer dans features/catalogue/prices/</p>
-                </div>
-            )}
-            {tab === "imports" && <ImportExportTab auth={auth} />}
+            {tab === "categories" && <CategoriesTab   auth={auth} />}
+            {tab === "products"   && <ProductsTab     auth={auth} />}
+            {tab === "variants"   && <VariantsTab     auth={auth} />}
+            {tab === "prices"     && <PricesTab       auth={auth} />}
+            {tab === "imports"    && <ImportExportTab auth={auth} />}
         </div>
     );
 }

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback }    from "react";
+import { useState, useRef, useCallback, useEffect }    from "react";
 import { Button, Card, Spinner, Modal }     from "../../../components/ui";
 import { useApi }                           from "../../../hooks/useApi";
 import { useToast }                         from "../../../hooks/useToast";
@@ -45,6 +45,13 @@ const IMPORT_TYPES: {
         icon:   "💰",
         desc:   "Mettre à jour les prix en masse par SKU",
         fields: "sku, unit_price, tax_rate, is_promotion",
+    },
+    {
+        type:   "VARIANT",
+        label:  "Variantes",
+        icon:   "🔖",
+        desc:   "Importer des variantes SKU liées à des produits existants",
+        fields: "sku, product_id, complete_name",
     },
 ];
 
@@ -513,7 +520,7 @@ function HistoryPanel({ auth: _auth }: { auth: AuthState }) {
     }, [fetchHistory]);
 
     // Chargement initial
-    useState(() => { load(0); });
+    useEffect(() => { load(0); }, []);
 
     const handleViewErrors = async (job: ImportJobResponse) => {
         setSelectedJob(job);

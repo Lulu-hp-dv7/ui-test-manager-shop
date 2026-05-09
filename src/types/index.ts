@@ -112,3 +112,14 @@ export interface MockTransaction {
     lines:   number;
     user:    string;
 }
+
+
+export type { Warehouse, StockLot, StockMovement, QuantityResponse,
+              CreateWarehouseRequest, SupplyRequest, AdjustRequest,
+              LotStatus, MovementType }          from "./stock.types";
+
+export type { Alert, AlertCountResponse,
+              AlertType, AlertSeverity }         from "./alert.types";
+
+export type { DashboardStats, StockSummary,
+              MovementReport }                   from "./reporting.types";
