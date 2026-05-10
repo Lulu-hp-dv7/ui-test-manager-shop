@@ -1,8 +1,13 @@
 export type AppView =
     | "dashboard" | "companies" | "users" | "catalogue"
-    | "stock"     | "transactions";
+    | "stock"     | "transactions" | "alerts" | "reports";
 
-export type TransactionStatus = "CREATED" | "PENDING" | "VALIDATED" | "CANCELLED";
+export type TransactionStatus =
+    | "DRAFT"
+    | "CONFIRMED"
+    | "COMPLETED"
+    | "CANCELLED";
+
 export type TransactionType   = "SALE" | "PURCHASE";
 
 /** Format de pagination Spring Boot (Page<T>) */

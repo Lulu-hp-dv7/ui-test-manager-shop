@@ -1,4 +1,4 @@
-import type { UserRole, AppView, TransactionStatus } from "../types";
+import type { UserRole, AppView } from "../types";
 
 // ── Rôles : badge CSS + label + icône + description ───────────────────────────
 export const ROLE_META: Record<
@@ -22,20 +22,11 @@ export const ROLE_LABEL: Record<UserRole, string> = Object.fromEntries(
 ) as Record<UserRole, string>;
 
 // ── Statuts de transaction ────────────────────────────────────────────────────
-export const STATUS_META: Record<TransactionStatus, { label: string; badge: string }> = {
-    VALIDATED: { label:"Validé",   badge:"bg-green-100 text-green-700"  },
-    PENDING:   { label:"En cours", badge:"bg-amber-100 text-amber-700"  },
-    CREATED:   { label:"Créé",     badge:"bg-blue-100 text-blue-700"    },
-    CANCELLED: { label:"Annulé",   badge:"bg-red-100 text-red-700"      },
-};
 
-export const STATUS_BADGE: Record<TransactionStatus, string> = Object.fromEntries(
-    Object.entries(STATUS_META).map(([k, v]) => [k, v.badge])
-) as Record<TransactionStatus, string>;
 
-export const STATUS_LABEL: Record<TransactionStatus, string> = Object.fromEntries(
-    Object.entries(STATUS_META).map(([k, v]) => [k, v.label])
-) as Record<TransactionStatus, string>;
+export * from "./transaction.constants";
+
+
 
 // ── Navigation filtrée par rôle ───────────────────────────────────────────────
 export const NAV_ITEMS: {

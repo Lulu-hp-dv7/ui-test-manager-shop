@@ -1,5 +1,6 @@
 import { lazy } from "react";
 import type { AppView, AuthState } from "../types";
+import {TransactionsView} from "../features/transactions/TransactionsView.tsx";
 
 // Lazy loading — chaque vue est chargée seulement quand l'utilisateur y navigue.
 // Réduit le bundle initial et accélère le premier affichage.
@@ -38,7 +39,7 @@ const VIEW_MAP: Record<AppView, (auth: AuthState) => React.ReactElement> = {
     users:        auth => <UsersView     auth={auth} />,
     catalogue:    auth => <CatalogueView auth={auth} />,
     stock:        auth => <StockView     auth={auth} />,
-    transactions: ()   => <ComingSoon label="Transactions — Module M7 (FEFO + lot selection)" />,
+    transactions: auth => <TransactionsView auth={auth} />,
 };
 
 export function renderViewFactory(view: AppView, auth: AuthState): React.ReactElement {

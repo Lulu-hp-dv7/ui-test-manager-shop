@@ -41,6 +41,14 @@ export type {
     SetPriceRequest,
 }   from "./catalogue.types";
 
+export type {
+    TransactionSummary,
+    TransactionDetail,
+    TransactionLineDetail,
+    CreateTransactionRequest,
+    CreateTransactionLineRequest,
+} from "./transaction.types";
+
 // ── Types mock (compatibilité mock/mock.ts) ───────────────────────────────────
 // Ces interfaces sont utilisées uniquement par mock/mock.ts
 // Elles seront supprimées quand les vues seront toutes connectées à l'API réelle
