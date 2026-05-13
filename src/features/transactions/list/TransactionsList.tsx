@@ -34,7 +34,7 @@ const DEFAULT_FILTERS = {
 };
 
 export function TransactionsList({
-                                     auth, onViewDetail, onCreateSale, onCreatePurchase, notify,
+                                     onViewDetail, onCreateSale, onCreatePurchase, notify,
                                  }: TransactionsListProps) {
     const [items,   setItems]   = useState<TransactionSummary[]>([]);
     const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -43,8 +43,8 @@ export function TransactionsList({
         usePagination(20);
 
     const { execute: fetchList,   loading }   = useApi(getTransactions);
-    const { execute: doConfirm,   loading: confirming } = useApi(confirmTransaction);
-    const { execute: doCancel,    loading: cancelling } = useApi(cancelTransaction);
+    const { execute: doConfirm} = useApi(confirmTransaction);
+    const { execute: doCancel} = useApi(cancelTransaction);
 
     // Indique quelle ligne est en train d'être traitée (pour les boutons)
     const [processingId, setProcessingId] = useState<string | null>(null);

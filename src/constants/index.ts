@@ -41,6 +41,7 @@ export const NAV_ITEMS: {
     { view:"catalogue",    label:"Catalogue",    icon:"📦", roles:["ADMIN","INVENTORY_MANAGER","AUDITOR"] },
     { view:"stock",        label:"Stock",        icon:"🏭", roles:["ADMIN","INVENTORY_MANAGER","SELLER","AUDITOR"] },
     { view:"transactions", label:"Transactions", icon:"💰", roles:["ADMIN","SALES_MANAGER","SELLER","AUDITOR"] },
+    { view:"reports",      label:"Rapports",     icon:"📈", roles:["ADMIN","SALES_MANAGER","INVENTORY_MANAGER"] },
 ];
 
 // ── Rôles créables par un ADMIN (ADMIN et SUPER_ADMIN exclus) ─────────────────

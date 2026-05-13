@@ -20,6 +20,10 @@ const CatalogueView = lazy(() => import("../features/catalogue/CatalogueView")
 const StockView     = lazy(() => import("../features/stock/StockView")
     .then(m => ({ default: m.StockView })));
 
+const ReportsView = lazy(() => import("../features/reports/ReportsView")
+    .then(m => ({ default: m.ReportsView }))
+);
+
 // Placeholder pour les modules non encore implémentés
 function ComingSoon({ label }: { label: string }) {
     return (
@@ -40,6 +44,7 @@ const VIEW_MAP: Record<AppView, (auth: AuthState) => React.ReactElement> = {
     catalogue:    auth => <CatalogueView auth={auth} />,
     stock:        auth => <StockView     auth={auth} />,
     transactions: auth => <TransactionsView auth={auth} />,
+    reports: auth => <ReportsView auth={auth} />,
 };
 
 export function renderViewFactory(view: AppView, auth: AuthState): React.ReactElement {

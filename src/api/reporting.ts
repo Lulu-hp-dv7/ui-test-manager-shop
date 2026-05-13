@@ -1,5 +1,5 @@
 import api from "./client";
-import type { DashboardStats, StockSummary, MovementReport, PageResponse } from "../types";
+import type {DashboardStats, StockSummary, MovementReport, PageResponse, SalesReportOutput} from "../types";
 
 export async function getDashboardStats(): Promise<DashboardStats> {
     const { data } = await api.get<DashboardStats>("/reports/dashboard");
@@ -23,5 +23,19 @@ export async function getMovementReport(params?: {
     if (params?.from) q.set("from", params.from);
     if (params?.to)   q.set("to",   params.to);
     const { data } = await api.get<MovementReport[]>(`/reports/movements?${q}`);
+    return data;
+}
+
+
+export async function getSalesReport(params?: {
+    from?: string;
+    to?:   string;
+    topN?: number;
+}): Promise<SalesReportOutput> {
+    const q = new URLSearchParams();
+    if (params?.from) q.set("from",  params.from);
+    if (params?.to)   q.set("to",    params.to);
+    if (params?.topN) q.set("topN",  String(params.topN));
+    const { data } = await api.get<SalesReportOutput>(`/reports/sales?${q}`);
     return data;
 }

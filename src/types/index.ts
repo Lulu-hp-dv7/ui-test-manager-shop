@@ -130,4 +130,5 @@ export type { Alert, AlertCountResponse,
               AlertType, AlertSeverity }         from "./alert.types";
 
 export type { DashboardStats, StockSummary,
-              MovementReport }                   from "./reporting.types";
+              MovementReport, SalesReport, TopVariant,
+              PeriodComparison, SalesReportOutput}                   from "./reporting.types";
